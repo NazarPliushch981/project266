@@ -1,0 +1,56 @@
+using System;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace QuoteClient
+{
+    class Program
+    {
+        static async Task Main(string[] args)
+        {
+            TcpClient client = new TcpClient();
+
+            await client.ConnectAsync("127.0.0.1", 5000);
+
+            Console.WriteLine("Connected to server");
+
+            NetworkStream stream = client.GetStream();
+
+            while (true)
+            {
+                Console.WriteLine("1 - get quote");
+                Console.WriteLine("0 - exit");
+
+                string choose = Console.ReadLine();
+
+                if (choose == "1")
+                {
+                    byte[] data = Encoding.UTF8.GetBytes("get");
+
+                    await stream.WriteAsync(data, 0, data.Length);
+
+                    byte[] buffer = new byte[1024];
+
+                    int bytes = await stream.ReadAsync(buffer, 0, buffer.Length);
+
+                    string quote = Encoding.UTF8.GetString(buffer, 0, bytes);
+
+                    Console.WriteLine("Quote:");
+                    Console.WriteLine(quote);
+                }
+
+                if (choose == "0")
+                {
+                    byte[] data = Encoding.UTF8.GetBytes("exit");
+
+                    await stream.WriteAsync(data, 0, data.Length);
+
+                    break;
+                }
+            }
+
+            client.Close();
+        }
+    }
+}
