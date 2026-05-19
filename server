@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace QuoteServer
+{
+    class Program
+    {
+        static TcpListener server;
+
+        static List<string> quotes = new List<string>()
+        {
+            "Never give up",
+            "Knowledge is power",
+            "Time is money",
+            "Practice makes perfect",
+            "Stay hungry stay foolish"
+        };
+
+        static Random rnd = new Random();
+
+        static async Task Main(string[] args)
+        {
+            server = new TcpListener(IPAddress.Any, 5000);
+
+            server.Start();
+
+            Console.WriteLine("Server started");
+
+            while (true)
+            {
+                TcpClient client = await server.AcceptTcpClientAsync();
+
+                Console.WriteLine("Client connected");
+                Console.WriteLine(DateTime.Now);
+
+                _ = HandleClient(client);
+            }
+        }
+
+        static async Task HandleClient(TcpClient client)
+        {
+            NetworkStream stream = client.GetStream();
+
+            IPEndPoint ep = (IPEndPoint)client.Client.RemoteEndPoint;
+
+            Console.WriteLine("Connected: " + ep.Address + ":" + ep.Port);
+
+            byte[] buffer = new byte[1024];
+
+            while (true)
+            {
+                try
+                {
+                    int bytes = await stream.ReadAsync(buffer, 0, buffer.Length);
+
+                    if (bytes == 0)
+                        break;
+
+                    string request = Encoding.UTF8.GetString(buffer, 0, bytes);
+
+                    if (request == "get")
+                    {
+                        string quote = quotes[rnd.Next(quotes.Count)];
+
+                        Console.WriteLine("Request time: " + DateTime.Now);
+                        Console.WriteLine("Quote: " + quote);
+
+                        byte[] data = Encoding.UTF8.GetBytes(quote);
+
+                        await stream.WriteAsync(data, 0, data.Length);
+                    }
+
+                    if (request == "exit")
+                    {
+                        break;
+                    }
+                }
+                catch
+                {
+                    break;
+                }
+            }
+
+            Console.WriteLine("Disconnected: " + DateTime.Now);
+
+            client.Close();
+        }
+    }
+}
